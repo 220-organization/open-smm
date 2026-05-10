@@ -1,0 +1,71 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: opensmm
+      POSTGRES_PASSWORD: opensmm
+      POSTGRES_DB: opensmm
+    volumes:
+      - open_smm_pgdata:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opensmm -d opensmm"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+  migrate:
+    image: flyway/flyway:9.22.3
+    command: -url=jdbc:postgresql://db:5432/opensmm -user=opensmm -password=opensmm -connectRetries=60 migrate
+    volumes:
+      - ./db/migration/postgres/common:/flyway/sql
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "9230:8090"
+    volumes:
+      - open_smm_jobs:/app/var/jobs
+    environment:
+      OPEN_SMM_SERVE_SPA: "0"
+      DATABASE_URL: postgresql+asyncpg://opensmm:opensmm@db:5432/opensmm
+      RUN_FLYWAY_ON_START: "false"
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_SOURCE_CHAT_ID: ${TELEGRAM_SOURCE_CHAT_ID:-}
+      TELEGRAM_OWNER_CHAT_ID: ${TELEGRAM_OWNER_CHAT_ID:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL_VISION: ${ANTHROPIC_MODEL_VISION:-claude-sonnet-4-6}
+      ANTHROPIC_MODEL_TEXT: ${ANTHROPIC_MODEL_TEXT:-claude-sonnet-4-6}
+      AI_AGENT_ENABLED: ${AI_AGENT_ENABLED:-1}
+      POSTIZ_BASE_URL: ${POSTIZ_BASE_URL:-}
+      POSTIZ_API_KEY: ${POSTIZ_API_KEY:-}
+      POSTIZ_INSTAGRAM_INTEGRATION_ID: ${POSTIZ_INSTAGRAM_INTEGRATION_ID:-}
+      POSTIZ_TIKTOK_INTEGRATION_ID: ${POSTIZ_TIKTOK_INTEGRATION_ID:-}
+      MUSIC_LIBRARY_DIR: ${MUSIC_LIBRARY_DIR:-data/music}
+      JOBS_BASE_DIR: ${JOBS_BASE_DIR:-var/jobs}
+      RENDER_DURATION_SEC: ${RENDER_DURATION_SEC:-22}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+      args:
+        REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-}
+    restart: unless-stopped
+    ports:
+      - "9231:80"
+    depends_on:
+      - api
+
+volumes:
+  open_smm_pgdata:
+  open_smm_jobs:

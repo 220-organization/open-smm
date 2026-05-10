@@ -1,0 +1,4 @@
+# Optional YAML overrides (env vars win for secrets).
+# ai_agent:
+#   enabled: true
+#   anthropic_api_key: ""

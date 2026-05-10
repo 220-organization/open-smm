@@ -1,0 +1,145 @@
+name: Deploy Open SMM
+
+on:
+  push:
+    branches: [main, master, preprod]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Validate UI lockfile (npm ci)
+        run: |
+          set -euo pipefail
+          cd ui
+          rm -rf node_modules
+          npm ci
+      - name: pack sources
+        run: |
+          tar \
+            --exclude='./.git' \
+            --exclude='./.venv' \
+            --exclude='./ui/node_modules' \
+            --exclude='./ui/build' \
+            -czf /tmp/open-smm.tgz .
+      - name: ensure Docker on server
+        uses: fifsky/ssh-action@master
+        with:
+          command: |
+            set -e
+            if ! command -v docker >/dev/null 2>&1; then
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io
+              systemctl enable --now docker 2>/dev/null || true
+            fi
+            if ! docker compose version >/dev/null 2>&1; then
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y docker-compose-v2 || true
+            fi
+            docker compose version
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: root
+          key: ${{ secrets.PRIVATE_KEY }}
+      - name: clean remote tree
+        uses: fifsky/ssh-action@master
+        with:
+          command: rm -rf /220/open-smm /tmp/open-smm.tgz
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: root
+          key: ${{ secrets.PRIVATE_KEY }}
+      - name: copy archive to server
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: root
+          port: 22
+          key: ${{ secrets.PRIVATE_KEY }}
+          source: /tmp/open-smm.tgz
+          target: /tmp/open-smm.tgz
+          timeout: 60s
+          command_timeout: 30m
+      - name: extract archive on server
+        uses: fifsky/ssh-action@master
+        with:
+          command: |
+            set -e
+            ARCHIVE=""
+            if [ -f /tmp/open-smm.tgz ]; then
+              ARCHIVE=/tmp/open-smm.tgz
+            elif [ -f /tmp/open-smm.tgz/open-smm.tgz ]; then
+              ARCHIVE=/tmp/open-smm.tgz/open-smm.tgz
+            else
+              ARCHIVE=$(find /tmp/open-smm.tgz -type f -name 'open-smm.tgz' 2>/dev/null | head -1 || true)
+            fi
+            if [ -z "$ARCHIVE" ] || [ ! -f "$ARCHIVE" ]; then
+              echo "ERROR: deploy archive not found" >&2
+              exit 1
+            fi
+            mkdir -p /220/open-smm
+            tar -xzf "$ARCHIVE" -C /220/open-smm
+            rm -rf /tmp/open-smm.tgz
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: root
+          key: ${{ secrets.PRIVATE_KEY }}
+      - name: Write Compose .env on runner
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_SOURCE_CHAT_ID }}
+          TELEGRAM_OWNER_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          POSTIZ_BASE_URL: ${{ secrets.POSTIZ_BASE_URL }}
+          POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
+          POSTIZ_INSTAGRAM_INTEGRATION_ID: ${{ secrets.POSTIZ_INSTAGRAM_INTEGRATION_ID }}
+          POSTIZ_TIKTOK_INTEGRATION_ID: ${{ secrets.POSTIZ_TIKTOK_INTEGRATION_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          {
+            printf '%s\n' "DATABASE_URL=postgresql+asyncpg://opensmm:opensmm@db:5432/opensmm"
+            printf '%s\n' "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}"
+            printf '%s\n' "TELEGRAM_SOURCE_CHAT_ID=${TELEGRAM_SOURCE_CHAT_ID:-}"
+            printf '%s\n' "TELEGRAM_OWNER_CHAT_ID=${TELEGRAM_OWNER_CHAT_ID:-}"
+            printf '%s\n' "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}"
+            printf '%s\n' "POSTIZ_BASE_URL=${POSTIZ_BASE_URL:-https://api.postiz.com/public/v1}"
+            printf '%s\n' "POSTIZ_API_KEY=${POSTIZ_API_KEY:-}"
+            printf '%s\n' "POSTIZ_INSTAGRAM_INTEGRATION_ID=${POSTIZ_INSTAGRAM_INTEGRATION_ID:-}"
+            printf '%s\n' "POSTIZ_TIKTOK_INTEGRATION_ID=${POSTIZ_TIKTOK_INTEGRATION_ID:-}"
+          } > /tmp/open-smm-deploy.env
+          test -s /tmp/open-smm-deploy.env
+      - name: copy .env to server
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: root
+          port: 22
+          key: ${{ secrets.PRIVATE_KEY }}
+          source: /tmp/open-smm-deploy.env
+          target: /tmp
+          timeout: 60s
+          command_timeout: 5m
+      - name: docker compose up on server
+        uses: fifsky/ssh-action@master
+        with:
+          command: |
+            set -e
+            ENV_SRC=$(find /tmp -maxdepth 12 -type f -name 'open-smm-deploy.env' 2>/dev/null | head -1 || true)
+            if [ -z "$ENV_SRC" ] || [ ! -f "$ENV_SRC" ]; then
+              echo "ERROR: open-smm-deploy.env not found" >&2
+              exit 1
+            fi
+            mv -f "$ENV_SRC" /220/open-smm/.env
+            cd /220/open-smm
+            chmod 600 .env
+            docker compose down --remove-orphans
+            docker compose up -d --build
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: root
+          key: ${{ secrets.PRIVATE_KEY }}

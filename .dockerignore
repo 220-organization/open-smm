@@ -1,0 +1,11 @@
+.git
+.venv
+venv
+__pycache__
+.pytest_cache
+.mypy_cache
+ui/node_modules
+ui/build
+var/jobs
+.env
+*.pyc
