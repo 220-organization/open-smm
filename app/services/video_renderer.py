@@ -47,15 +47,17 @@ def render_vertical_mp4(
 
     draw = ""
     if hook_text:
+        # Commas separate filters in -vf; escape them inside drawtext (and in enable= expression).
         safe = (
             hook_text.replace("\\", "\\\\")
             .replace(":", "\\:")
             .replace("'", "\\'")
             .replace("%", "\\%")
+            .replace(",", "\\,")
         )[:80]
         draw = (
             f",drawtext=text='{safe}':fontcolor=white:fontsize=56:borderw=4:bordercolor=black"
-            f":x=(w-text_w)/2:y=h*0.12:enable='lt(t,3)'"
+            f":x=(w-text_w)/2:y=h*0.12:enable=lt(t\\,3)"
         )
 
     cmd: list[str]

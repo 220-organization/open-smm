@@ -94,6 +94,11 @@ class PostizPublisher(Publisher):
     ) -> dict[str, Any]:
         if not self._base or not self._key:
             return {"ok": False, "error": "POSTIZ_BASE_URL or POSTIZ_API_KEY missing"}
+        if not self._ig and not self._tt:
+            return {
+                "ok": False,
+                "error": "No Postiz channels: set POSTIZ_INSTAGRAM_INTEGRATION_ID and/or POSTIZ_TIKTOK_INTEGRATION_ID in .env",
+            }
         async with httpx.AsyncClient() as client:
             media = await self._upload(client, video_path)
             body = self._post_payload(media, caption_instagram, caption_tiktok)

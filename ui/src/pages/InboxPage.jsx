@@ -31,7 +31,10 @@ export default function InboxPage() {
   return (
     <div>
       <h1>Inbox</h1>
-      <p style={{ opacity: 0.8 }}>Recent media jobs (newest first).</p>
+      <p style={{ opacity: 0.8 }}>
+        Recent media jobs (newest first). Use <strong>Open</strong> for full status, API error text, and preview when
+        available.
+      </p>
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 16 }}>
         <thead>
           <tr style={{ textAlign: "left", borderBottom: "1px solid #2a2f3a" }}>

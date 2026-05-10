@@ -1,0 +1,128 @@
+nohup: /Users/maksym_pavlov/git/activecharge/open-smm/.venv/bin/uvicorn: No such file or directory
+nohup: /Users/maksym_pavlov/git/activecharge/open-smm/.venv/bin/uvicorn: No such file or directory
+run-local.sh: /Users/maksym_pavlov/git/activecharge/open-smm/.venv/bin/uvicorn: /Users/maksym_pavlov/git/open-smm/.venv/bin/python3: bad interpreter: No such file or directory
+INFO:     Will watch for changes in these directories: ['/Users/maksym_pavlov/git/activecharge/open-smm']
+INFO:     Uvicorn running on http://0.0.0.0:9230 (Press CTRL+C to quit)
+INFO:     Started reloader process [9445] using WatchFiles
+INFO:     Started server process [9452]
+INFO:     Waiting for application startup.
+Telegram not fully configured — set TELEGRAM_BOT_TOKEN, TELEGRAM_SOURCE_CHAT_ID, TELEGRAM_OWNER_CHAT_ID
+INFO:     Application startup complete.
+INFO:     127.0.0.1:55957 - "GET / HTTP/1.1" 200 OK
+WARNING:  WatchFiles detected changes in 'app/settings.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [9452]
+INFO:     Started server process [9819]
+INFO:     Waiting for application startup.
+Telegram not fully configured — set TELEGRAM_BOT_TOKEN, TELEGRAM_SOURCE_CHAT_ID, TELEGRAM_OWNER_CHAT_ID
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/settings.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [9819]
+INFO:     Started server process [10188]
+INFO:     Waiting for application startup.
+Telegram not fully configured — set TELEGRAM_BOT_TOKEN, TELEGRAM_SOURCE_CHAT_ID, TELEGRAM_OWNER_CHAT_ID
+INFO:     Application startup complete.
+INFO:     Will watch for changes in these directories: ['/Users/maksym_pavlov/git/activecharge/open-smm']
+INFO:     Uvicorn running on http://0.0.0.0:9230 (Press CTRL+C to quit)
+INFO:     Started reloader process [10382] using WatchFiles
+INFO:     Started server process [10387]
+INFO:     Waiting for application startup.
+Telegram not fully configured — set TELEGRAM_BOT_TOKEN, TELEGRAM_SOURCE_CHAT_ID, TELEGRAM_OWNER_CHAT_ID
+INFO:     Application startup complete.
+INFO:     Will watch for changes in these directories: ['/Users/maksym_pavlov/git/activecharge/open-smm']
+INFO:     Uvicorn running on http://0.0.0.0:9230 (Press CTRL+C to quit)
+INFO:     Started reloader process [33818] using WatchFiles
+INFO:     Started server process [33823]
+INFO:     Waiting for application startup.
+Telegram not fully configured — set TELEGRAM_BOT_TOKEN, TELEGRAM_SOURCE_CHAT_ID, TELEGRAM_OWNER_CHAT_ID
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/settings.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [33823]
+INFO:     Started server process [34791]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/settings.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [34791]
+INFO:     Started server process [35936]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Will watch for changes in these directories: ['/Users/maksym_pavlov/git/activecharge/open-smm']
+INFO:     Uvicorn running on http://0.0.0.0:9230 (Press CTRL+C to quit)
+INFO:     Started reloader process [38441] using WatchFiles
+INFO:     Started server process [38446]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:57319 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57319 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57320 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57332 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57332 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+WARNING:  WatchFiles detected changes in 'app/jobs/job_runner.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [38446]
+INFO:     Started server process [42483]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Will watch for changes in these directories: ['/Users/maksym_pavlov/git/activecharge/open-smm']
+INFO:     Uvicorn running on http://0.0.0.0:9230 (Press CTRL+C to quit)
+INFO:     Started reloader process [44744] using WatchFiles
+INFO:     Started server process [44751]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/services/ai_client.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [44751]
+WARNING:  WatchFiles detected changes in 'app/services/ai_client.py'. Reloading...
+INFO:     Started server process [45626]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Started server process [45641]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/services/ai_client.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [45641]
+INFO:     Started server process [45706]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/jobs/job_runner.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [45706]
+WARNING:  WatchFiles detected changes in 'app/jobs/job_runner.py'. Reloading...
+INFO:     Started server process [45741]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/jobs/job_runner.py'. Reloading...
+INFO:     Started server process [45756]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Started server process [45771]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'app/services/ai_client.py', 'app/settings.py', 'app/jobs/job_runner.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [45771]
+INFO:     Started server process [46828]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.

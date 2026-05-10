@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 import time
 from pathlib import Path
@@ -18,6 +19,8 @@ from app import settings
 from app.models import AiFewShot, AiUsage, BrandVoice, CaptionPlatform
 from app.services import agent_prompts
 from app.telegram_notifier import notify_owner
+
+logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_URL = settings.ANTHROPIC_API_URL
 BILLING_ALERT_COOLDOWN_SEC = 30 * 60
@@ -148,6 +151,16 @@ async def analyze_media_image(
             ],
         },
     ]
+    img_bytes = image_path.stat().st_size if image_path.is_file() else 0
+    logger.info(
+        "Vision analyze_media_image: model=%s path=%s image_bytes=%s (image body not logged)",
+        settings.ANTHROPIC_MODEL_VISION,
+        image_path,
+        img_bytes,
+    )
+    logger.info("Vision system prompt:\n%s", agent_prompts.SHORT_FORM_AGENT_SYSTEM_PROMPT)
+    logger.info("Vision user text (no image):\n%s", user_text)
+
     raw, meta = await anthropic_chat(
         session,
         model=settings.ANTHROPIC_MODEL_VISION,
@@ -156,15 +169,27 @@ async def analyze_media_image(
         temperature=0.3,
     )
     if not raw:
+        logger.info("Vision response empty or error meta=%s", meta)
         return None, meta
+    max_log = 32_000
+    raw_for_log = raw if len(raw) <= max_log else raw[:max_log] + "\n... [truncated for logs]"
+    logger.info("Vision raw assistant text:\n%s", raw_for_log)
     try:
         # strip accidental fences
         cleaned = raw.strip()
         if cleaned.startswith("```"):
             cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
             cleaned = re.sub(r"\s*```$", "", cleaned)
-        return json.loads(cleaned), meta
-    except json.JSONDecodeError:
+        parsed = json.loads(cleaned)
+        logger.info(
+            "Vision parsed JSON: quality_ok=%s subject=%r hook_idea=%r",
+            parsed.get("quality_ok"),
+            parsed.get("subject"),
+            parsed.get("hook_idea"),
+        )
+        return parsed, meta
+    except json.JSONDecodeError as e:
+        logger.warning("Vision JSON parse failed: %s", e)
         return None, {"parse_error": True, "raw": raw[:2000]}
 
 

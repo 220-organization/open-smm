@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 
 export default function JobDetailPage() {
@@ -27,13 +27,35 @@ export default function JobDetailPage() {
   if (err) return <p style={{ color: "#f28b82" }}>{err}</p>;
   if (!detail) return <p>Loading…</p>;
 
+  const job = detail.job;
+  const errMsg = job.error_message;
   const v = detail.video;
 
   return (
     <div>
-      <h1>Job #{detail.job.id}</h1>
-      <p>Status: {detail.job.status}</p>
-      <button type="button" onClick={regen}>
+      <p>
+        <Link to="/">← Inbox</Link>
+      </p>
+      <h1>Job #{job.id}</h1>
+      <p>
+        Status: <strong>{job.status}</strong>
+      </p>
+      {errMsg ? (
+        <div
+          style={{
+            marginTop: 12,
+            padding: 12,
+            borderRadius: 8,
+            background: "#2d1f1f",
+            border: "1px solid #f28b82",
+            fontSize: 13,
+          }}
+        >
+          <strong>Error</strong>
+          <pre style={{ whiteSpace: "pre-wrap", margin: "8px 0 0", fontFamily: "inherit" }}>{errMsg}</pre>
+        </div>
+      ) : null}
+      <button type="button" onClick={regen} style={{ marginTop: 16 }}>
         Regenerate
       </button>
       {v && (

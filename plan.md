@@ -55,7 +55,7 @@ Music: local royalty-free library under data/music/ + per-job suggested trending
 
 
 
-Ports: API 9230 → 8090, UI 9231 → 80, DB 5434 → 5432 (avoid clash with open-ems 9220/9221/5433).
+Ports: API 9240 → 8090, UI 9241 → 80, DB 5434 → 5432 (avoid clash with open-ems 9220/9221/5433 and OCPI 9230).
 
 AI subscription (1:1 parity with admin-bot)
 
@@ -273,7 +273,7 @@ Dockerfile.ui — copy of open-ems/Dockerfile.ui verbatim.
 
 
 
-docker-compose.yml — same shape as open-ems/docker-compose.yml; services db, migrate, api, web. New var_jobs named volume mounted into api. Ports 9230/9231/5434.
+docker-compose.yml — same shape as open-ems/docker-compose.yml; services db, migrate, api, web. New var_jobs named volume mounted into api. Ports 9240/9241/5434.
 
 
 

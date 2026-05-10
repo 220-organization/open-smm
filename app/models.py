@@ -44,6 +44,19 @@ class PostPlatform(str, enum.Enum):
     tiktok = "tiktok"
 
 
+def caption_platform_key(platform: CaptionPlatform | str) -> str:
+    """Normalize ORM value: asyncpg/SQLAlchemy may return str for PostgreSQL enums."""
+    if isinstance(platform, str):
+        return platform
+    return platform.value
+
+
+def caption_platform_enum(platform: CaptionPlatform | str) -> CaptionPlatform:
+    if isinstance(platform, CaptionPlatform):
+        return platform
+    return CaptionPlatform(platform)
+
+
 _job_status_enum = ENUM(
     *[e.value for e in JobStatus],
     name="job_status",

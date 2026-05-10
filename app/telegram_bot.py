@@ -14,7 +14,15 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 from app import settings
 from app.db import async_session_factory
 from app.jobs.job_runner import publish_approved_job, schedule_job
-from app.models import AiFewShot, Approval, ApprovalDecision, Caption, JobStatus, MediaJob
+from app.models import (
+    AiFewShot,
+    Approval,
+    ApprovalDecision,
+    Caption,
+    JobStatus,
+    MediaJob,
+    caption_platform_enum,
+)
 from app.services.brand_voice import get_active_brand_voice_id
 from app.telegram_notifier import set_owner_notifier
 
@@ -88,17 +96,28 @@ def build_application() -> Application:
                     session.add(
                         AiFewShot(
                             brand_voice_id=brand_id,
-                            platform=c.platform,
+                            platform=caption_platform_enum(c.platform),
                             media_subject=job.raw_dir or "",
                             original_caption=c.body,
                             approved_caption=c.body,
                         )
                     )
                 await session.commit()
-            await publish_approved_job(job_id, context.bot)
+            pub = await publish_approved_job(job_id, context.bot)
             await q.edit_message_reply_markup(reply_markup=None)
             if q.message:
-                await q.message.reply_text(f"Approved job #{job_id} — publishing via Postiz.")
+                if pub.get("ok"):
+                    await q.message.reply_text(
+                        f"✅ Job #{job_id}: опубліковано через Postiz / published via Postiz."
+                    )
+                else:
+                    detail = pub.get("error") or str(pub)[:800]
+                    await q.message.reply_text(
+                        f"⚠️ Job #{job_id}: схвалення збережено, публікація не вдалась.\n"
+                        f"Approval saved, publish failed.\n\n{detail}\n\n"
+                        "Перевірте POSTIZ_BASE_URL, POSTIZ_API_KEY, POSTIZ_INSTAGRAM_INTEGRATION_ID у .env.\n"
+                        "Check those env vars; see README → Instagram via Postiz."
+                    )
         elif data.startswith("regen:"):
             job_id = int(data.split(":", 1)[1])
             async with async_session_factory() as session:

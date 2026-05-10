@@ -4,8 +4,12 @@ End-to-end pipeline for a media job (download → analyze → render → caption
 from __future__ import annotations
 
 import asyncio
+import html
+import json
+import logging
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,12 +28,15 @@ from app.models import (
     Post,
     PostPlatform,
     RenderedVideo,
+    caption_platform_key,
 )
 from app.services import caption_generator, media_analyzer
 from app.services.brand_voice import get_active_brand_voice_id
 from app.services.media_downloader import download_telegram_files
 from app.services.posting.postiz_client import PostizPublisher
 from app.services.video_renderer import render_vertical_mp4
+
+logger = logging.getLogger(__name__)
 
 
 def _sniff_is_jpeg(path: Path) -> bool:
@@ -123,11 +130,33 @@ async def run_job_pipeline(job_id: int, bot: Bot) -> None:
                 job.status = JobStatus.failed
                 job.error_message = str(meta)[:2000]
                 await session.commit()
+                if meta.get("error") == "no_api_key":
+                    await _reply_source(
+                        bot,
+                        job,
+                        "Pipeline stopped: set ANTHROPIC_API_KEY in .env (Claude is required for analysis and captions).",
+                    )
+                else:
+                    await _reply_source(
+                        bot,
+                        job,
+                        f"Analysis failed: {job.error_message or meta}",
+                    )
                 return
 
             if not analysis.quality_ok:
                 job.status = JobStatus.needs_clarification
                 await session.commit()
+                raw = analysis.raw_json if analysis.raw_json is not None else {}
+                try:
+                    raw_txt = json.dumps(raw, ensure_ascii=False, indent=2)
+                except TypeError:
+                    raw_txt = str(raw)
+                logger.info(
+                    "Job %s needs_clarification (quality_ok=false). Stored analysis raw_json:\n%s",
+                    job.id,
+                    raw_txt[:16000] + ("..." if len(raw_txt) > 16000 else ""),
+                )
                 await _reply_source(
                     bot,
                     job,
@@ -176,7 +205,7 @@ async def run_job_pipeline(job_id: int, bot: Bot) -> None:
             await session.commit()
 
             await session.refresh(job, ["captions"])
-            caps = {c.platform.value: c for c in job.captions}
+            caps = {caption_platform_key(c.platform): c for c in job.captions}
             tt = caps.get("tiktok")
             ig = caps.get("instagram")
             text = _format_approval_message(tt, ig)
@@ -184,12 +213,12 @@ async def run_job_pipeline(job_id: int, bot: Bot) -> None:
                 [
                     [
                         InlineKeyboardButton(
-                            "YES — Post to Instagram & TikTok",
+                            "YES — Post / Публікувати (IG+TT)",
                             callback_data=f"yes_post:{job.id}",
                         )
                     ],
-                    [InlineKeyboardButton("Regenerate", callback_data=f"regen:{job.id}")],
-                    [InlineKeyboardButton("Reject", callback_data=f"reject:{job.id}")],
+                    [InlineKeyboardButton("Regenerate / Заново", callback_data=f"regen:{job.id}")],
+                    [InlineKeyboardButton("Reject / Відхилити", callback_data=f"reject:{job.id}")],
                 ]
             )
             msg = await bot.send_message(
@@ -204,11 +233,12 @@ async def run_job_pipeline(job_id: int, bot: Bot) -> None:
             await bot.send_video(
                 chat_id=settings.TELEGRAM_OWNER_CHAT_ID,
                 video=str(out_mp4),
-                caption="Rendered preview (9:16)",
+                caption="Preview / Прев'ю (9:16)",
                 reply_to_message_id=msg.message_id,
             )
 
         except Exception as e:  # noqa: BLE001
+            logger.exception("Job %s pipeline failed (see traceback above)", job_id)
             job.status = JobStatus.failed
             job.error_message = str(e)[:4000]
             await session.commit()
@@ -223,26 +253,53 @@ async def _reply_source(bot: Bot, job: MediaJob, text: str) -> None:
 
 
 def _format_approval_message(tt: Caption | None, ig: Caption | None) -> str:
-    parts = ["<b>Approval required</b>", ""]
-    parts.append("<b>TikTok</b>")
-    parts.append(tt.body if tt else "(missing)")
-    if tt and tt.hashtags:
-        parts.append(" ".join(tt.hashtags))
-    if tt and tt.suggested_sound:
-        parts.append(f"<i>{tt.suggested_sound}</i>")
-    parts.append("")
-    parts.append("<b>Instagram Reels</b>")
-    parts.append(ig.body if ig else "(missing)")
-    if ig and ig.hashtags:
-        parts.append(" ".join(ig.hashtags))
-    if ig and ig.suggested_sound:
-        parts.append(f"<i>{ig.suggested_sound}</i>")
-    parts.append("")
-    parts.append('Tap <b>YES — Post</b> only if you approve (explicit YES).')
-    return "\n".join(parts)
+    """Bilingual UK/EN headers; caption bodies escaped for Telegram HTML."""
+    parts = [
+        "<b>🇺🇦 Потрібне схвалення</b> · <b>Approval required</b>",
+        "",
+        "<b>TikTok</b>",
+    ]
+    if tt:
+        parts.append(html.escape(tt.body))
+        if tt.hashtags:
+            parts.append(html.escape(" ".join(tt.hashtags)))
+        if tt.suggested_sound:
+            parts.append(f"<i>{html.escape(tt.suggested_sound)}</i>")
+    else:
+        parts.append("<i>(missing / відсутній)</i>")
+    parts.extend(["", "<b>Instagram Reels</b>"])
+    if ig:
+        parts.append(html.escape(ig.body))
+        if ig.hashtags:
+            parts.append(html.escape(" ".join(ig.hashtags)))
+        if ig.suggested_sound:
+            parts.append(f"<i>{html.escape(ig.suggested_sound)}</i>")
+    else:
+        parts.append("<i>(missing / відсутній)</i>")
+    parts.extend(
+        [
+            "",
+            "<b>🇺🇦</b> Натисніть <b>YES — Post</b> лише якщо ви погоджуєтесь (явне <b>ТАК</b>).",
+            "<b>EN:</b> Tap <b>YES — Post</b> only if you approve (explicit <b>YES</b>).",
+            "",
+            "<b>📌 Postiz + Instagram</b>",
+            "<i>UK:</i> Щоб публікація спрацювала, у <code>.env</code> на API потрібні "
+            "<code>POSTIZ_BASE_URL</code>, <code>POSTIZ_API_KEY</code>, "
+            "<code>POSTIZ_INSTAGRAM_INTEGRATION_ID</code> (і за потреби TikTok). "
+            "У Postiz додайте інтеграцію Instagram: акаунт Business/Creator, прив’язка через Meta. "
+            "Документація: https://docs.postiz.com/public-api/",
+            "<i>EN:</i> For publishing to work, set the same env vars in API <code>.env</code>. "
+            "In Postiz, connect Instagram (Business/Creator via Meta) and copy the integration id. "
+            "Docs: https://docs.postiz.com/public-api/",
+        ]
+    )
+    text = "\n".join(parts)
+    if len(text) > 4090:
+        return text[:4087] + "…"
+    return text
 
 
-async def publish_approved_job(job_id: int, bot: Bot) -> None:
+async def publish_approved_job(job_id: int, bot: Bot) -> dict[str, Any]:
     async with async_session_factory() as session:
         q = await session.execute(
             select(MediaJob)
@@ -251,15 +308,17 @@ async def publish_approved_job(job_id: int, bot: Bot) -> None:
         )
         job = q.scalar_one_or_none()
         if job is None or job.video is None:
-            return
+            err = {"ok": False, "error": "Job or rendered video not found"}
+            logger.warning("publish_approved_job %s: %s", job_id, err)
+            return err
         existing = await session.execute(select(Post).where(Post.job_id == job_id))
         if existing.scalars().first() is not None:
-            await bot.send_message(
-                chat_id=settings.TELEGRAM_OWNER_CHAT_ID,
-                text=f"Job #{job_id} already has post rows; skipping duplicate publish.",
-            )
-            return
-        caps = {c.platform.value: c for c in job.captions}
+            msg = f"Job #{job_id} already has post rows; skipping duplicate publish."
+            await bot.send_message(chat_id=settings.TELEGRAM_OWNER_CHAT_ID, text=msg)
+            err = {"ok": False, "error": "duplicate_publish"}
+            logger.warning("publish_approved_job %s: %s", job_id, err)
+            return err
+        caps = {caption_platform_key(c.platform): c for c in job.captions}
         tt = caps.get("tiktok")
         ig = caps.get("instagram")
         publisher = PostizPublisher()
@@ -270,7 +329,8 @@ async def publish_approved_job(job_id: int, bot: Bot) -> None:
         )
         job.status = JobStatus.posted if result.get("ok") else JobStatus.failed
         if not result.get("ok"):
-            job.error_message = str(result.get("response", result))[:4000]
+            job.error_message = str(result.get("error") or result.get("response", result))[:4000]
+            logger.warning("Postiz publish failed job %s: %s", job_id, result)
         await session.commit()
 
         if result.get("ok"):
@@ -288,14 +348,9 @@ async def publish_approved_job(job_id: int, bot: Bot) -> None:
                     )
                 )
             await session.commit()
+            logger.info("Postiz publish OK job %s", job_id)
 
-        try:
-            await bot.send_message(
-                chat_id=settings.TELEGRAM_OWNER_CHAT_ID,
-                text=f"Post result job #{job_id}: {result}",
-            )
-        except Exception:
-            pass
+        return result
 
 
 def schedule_job(job_id: int, bot: Bot) -> None:

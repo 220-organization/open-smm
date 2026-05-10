@@ -29,7 +29,7 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "9230:8090"
+      - "9240:8090"
     volumes:
       - open_smm_jobs:/app/var/jobs
     environment:
@@ -62,7 +62,7 @@ services:
         REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-}
     restart: unless-stopped
     ports:
-      - "9231:80"
+      - "9241:80"
     depends_on:
       - api
 

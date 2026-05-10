@@ -11,8 +11,8 @@ cd "$ROOT"
 
 export DATABASE_URL="${DATABASE_URL:-postgresql+asyncpg://opensmm:opensmm@127.0.0.1:5434/opensmm}"
 export OPEN_SMM_SERVE_SPA="${OPEN_SMM_SERVE_SPA:-0}"
-UI_PORT="${UI_PORT:-9231}"
-API_PORT="${API_PORT:-9230}"
+UI_PORT="${UI_PORT:-9241}"
+API_PORT="${API_PORT:-9240}"
 export PORT="${API_PORT}"
 
 # Use `python -m uvicorn` so a moved/copied repo does not break the `uvicorn` launcher shebang
