@@ -9,9 +9,10 @@ from typing import Any, Optional
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Local secrets and overrides: repo-root .env only (gitignored; not committed).
+load_dotenv(BASE_DIR / ".env")
 
 
 def _bool_env(name: str, default: bool = False) -> bool:

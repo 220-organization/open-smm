@@ -61,9 +61,9 @@ docker compose up -d --build
 ### Local API + CRA UI
 
 ```bash
-./run-local.sh          # starts db + migrate
-./run-local.sh api      # uvicorn with reload (another terminal)
-cd ui && REACT_APP_API_BASE_URL=http://127.0.0.1:9230 npm start
+./run-local.sh              # default: db + migrate + UI (bg); API logs in this terminal + var/log/run-local-api.log
+./run-local.sh infra        # db + migrate only
+./run-local.sh api          # db + migrate + uvicorn in the foreground (reload)
 ```
 
 ---
@@ -85,6 +85,8 @@ cd ui && REACT_APP_API_BASE_URL=http://127.0.0.1:9230 npm start
 | `DATABASE_URL` | No | Default in compose for `opensmm` |
 
 \*Required for full pipeline; API and UI still run without them for development.
+
+Secrets (including `TELEGRAM_*`) live in **`.env`** at the repo root; that file is gitignored and not committed — copy from `.env.example` and fill locally.
 
 ---
 
